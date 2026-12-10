@@ -9,6 +9,7 @@ from .csv_store import load_competitors, load_products
 from .models import CompetitorPrice, PriceRecommendation, Product
 from .price_updater import CsvPriceUpdater
 from .recommendation import validate_recommendation
+from .governance import require_permission
 
 Proposer = Callable[[Product, list[CompetitorPrice]], PriceRecommendation]
 
@@ -20,6 +21,7 @@ class PricingService:
         self.proposer = proposer
 
     def inventory(self) -> list[dict]:
+        require_permission("inventory.read", "internal")
         return [
             {
                 "product_id": product.product_id,
@@ -33,6 +35,8 @@ class PricingService:
         ]
 
     def run(self, on_progress: Callable[[str], None] | None = None) -> dict:
+        require_permission("inventory.read", "internal")
+        require_permission("competitor.read", "confidential")
         products = load_products(self.products_path)
         competitors = load_competitors(self.competitors_path, products)
         proposer = self.proposer
@@ -64,6 +68,7 @@ class PricingService:
             })
 
         report("Saving validated prices")
+        require_permission("price.update", "restricted")
         changed = CsvPriceUpdater(self.products_path).apply_updates(recommendations)
         return {
             "id": uuid4().hex,
