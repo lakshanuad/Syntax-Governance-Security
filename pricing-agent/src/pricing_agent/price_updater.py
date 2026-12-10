@@ -6,6 +6,7 @@ from pathlib import Path
 from .csv_store import load_products
 from .models import PriceRecommendation
 from .recommendation import validate_recommendation
+from .governance import require_permission
 
 
 class CsvPriceUpdater:
@@ -16,6 +17,7 @@ class CsvPriceUpdater:
         self,
         recommendations: list[PriceRecommendation],
     ) -> int:
+        require_permission("price.update", "restricted")
         products = load_products(self.products_path)
         products_by_id = {
             product.product_id: product
